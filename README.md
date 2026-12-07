@@ -105,20 +105,102 @@ For development with hot-reload: `npm run tauri dev`.
 
 ## How it works (protocol)
 
-The lamps act on short BLE advertising bursts carrying manufacturer-specific data.
-The firmware sends a 21-byte template in which three fields vary:
+This section documents the reverse-engineered BLE control protocol as implemented
+by the firmware. It was derived from btsnoop HCI captures of the official phone app
+(`tools/btsnoop_adv.py`) and confirmed by live sniffing (see `firmware/lamp_sniffer/`).
 
-- a **lamp address** byte (the DALI short address, e.g. `7B`, `7C`),
-- a **level** byte (0–254, a DALI arc-power curve; `0` = off, `254` = 100%),
-- a **sequence** byte that increments per command (the lamp ignores repeats).
+### Radio layer
 
-A fresh random MAC is used for every command, matching what the official phone app
-does. Control is one-way: the lamp does not reply.
+Lamps act on **connectionless BLE advertising bursts** — there is no GATT
+connection to the lamp and no pairing. Each command is a short burst of identical
+advertising PDUs:
 
-Over both USB serial and BLE GATT the firmware speaks the **same line-based text
-protocol** (`lamp <idx>`, `set <pct>`, `lamps 7B 7C`, `scan`, `save`, …). See
-[`firmware/README.md`](firmware/README.md) for the full command reference and the
-reverse-engineering notes.
+| Property | Value |
+| --- | --- |
+| PDU type | `ADV_SCAN_IND` (scannable undirected), legacy PDU |
+| PHY | LE 1M |
+| Channels | 37/38/39 (all three) |
+| Advertising interval | ~100 ms (configurable; `interval*1.6` in 0.625 ms units) |
+| Burst duration | ~1.5 s per command, or until the next command |
+| Advertiser address | **fresh random MAC per command** (random-static; the phone uses RPAs) |
+
+Because the source address changes every command, receivers must filter on the
+payload (service UUID `0x1234` / the manufacturer data), **not** on MAC address.
+Control is strictly one-way — the lamp never replies.
+
+### Advertising payload (21 bytes)
+
+The payload is three standard AD structures. Example template (`cfg.tmpl`):
+
+```
+idx: 0  1  2  3  4  5  6  7  8  9  10 11 12 13 14 15 16 17 18 19 20
+     0D FF 00 00 1A DF 70 00 7B LV 00 00 00 SQ 02 0A 01 03 03 34 12
+     └──────── AD #1: Manufacturer Specific Data ─────┘ └AD#2┘ └─ AD #3 ─┘
+```
+
+**AD #1 — Manufacturer Specific Data** (`len=0x0D`, type `0xFF`):
+
+| Bytes | Field | Meaning |
+| --- | --- | --- |
+| `[2..3]` | Company ID | `0x0000` (little-endian; not a real assigned ID) |
+| `[4..7]` | Network / site ID | `1A DF 70 00` — identifies the ActiveAhead network |
+| `[8]` | **Lamp address** | DALI short address, e.g. `0x7B`, `0x7C` |
+| `[9]` | **Level** | brightness as a DALI *arc power level*, `0x00`–`0xFE` (see below) |
+| `[10..12]` | (reserved / color) | always `00 00 00` in captures |
+| `[13]` | **Sequence** | 1-byte counter, shared across lamps (see below) |
+
+**AD #2 — Tx Power Level** (`02 0A 01`): type `0x0A`, value `0x01`.
+
+**AD #3 — Complete List of 16-bit Service UUIDs** (`03 03 34 12`): UUID `0x1234`
+(little-endian). This is the most reliable field to filter on.
+
+### Level encoding (DALI arc power)
+
+The level byte is a logarithmic DALI dimming curve, not a linear percentage:
+
+```
+arc(0%)   = 0
+arc(pct)  = round( 1 + (log10(pct) + 1) * 253 / 3 )   for 1..100%, clamped to [1, 254]
+```
+
+So `0x00` = off, `0x55` (85) ≈ 1%, `0xE5` (229) ≈ 50%, `0xFE` (254) = 100%. There is
+no separate on/off command — `0%` is just level `0x00`. (The firmware can also send a
+plain linear 0–254 mapping via `curve lin`.)
+
+### Sequence byte
+
+`[13]` is a single counter shared by all lamps, starting at `0x00` for a fresh
+controller session and incrementing per command. The lamp drops **exact duplicate**
+packets (same bytes) but not "older" sequence numbers, so a session's first packet
+repeats byte-for-byte across sessions. Switching the target lamp consumes one
+sequence number.
+
+### Control interface (controller ↔ host)
+
+Separately from the air protocol above, the host (desktop app) talks to the Pico
+over a **line-based text protocol**, identical on USB serial (115200 8N1) and over
+BLE GATT. Selected commands:
+
+| Command | Effect |
+| --- | --- |
+| `lamp <idx>` | select the lamp to act on, by index into the lamp list |
+| `set <pct>` | set the selected lamp's level, 0–100% |
+| `lamps 7B 7C` | set the list of lamp addresses |
+| `byte <i> <hex>` / `tmpl <21 hex>` | patch one byte / the whole 21-byte template |
+| `off level 9` | set the field offsets (lamp/level/seq) within the packet |
+| `curve dali\|lin` | choose the %→level mapping |
+| `scan [sec]` | sniff nearby BLE devices (`SCAN dev=… / SCAN done N`) |
+| `listen [sec]` | capture lamp-control packets in the air to learn lamp/network IDs |
+| `save` | persist config to flash |
+
+Emitted lines the host parses include `TX lamp=0x7C level=65% …` (every outgoing
+burst, including those from the encoder), `lamps: …`, `levels: …`, and the
+`SCAN`/`LEARN` results. The GATT service is custom (128-bit UUID
+`5a4b3c2d-1e5f-3e9c-114b-9c7a0100b2a1`) with PIN, command, and event characteristics;
+BLE access is gated by a PIN set over USB.
+
+For the full command list, the encoder wiring, and the raw capture notes, see
+[`firmware/README.md`](firmware/README.md).
 
 ## Limitations
 
