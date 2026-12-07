@@ -202,6 +202,33 @@ BLE access is gated by a PIN set over USB.
 For the full command list, the encoder wiring, and the raw capture notes, see
 [`firmware/README.md`](firmware/README.md).
 
+## Testing without real lamps
+
+You can develop and exercise the whole system with just a Pico W and a laptop — no
+office lamps required. The laptop's built-in Bluetooth acts as a **fake lamp**: it
+listens for the controller's bursts and decodes the level in real time. The Pico can
+run on battery; nothing needs to be plugged in.
+
+```powershell
+pip install bleak
+python tools/fake_lamp.py        # console: prints each lamp's level as it changes
+# or
+python tools/lamp_gui.py         # window: a 0–100 bar per lamp
+```
+
+Drive the controller from the same laptop — either with the desktop app over
+Bluetooth, or headless with the CLI:
+
+```powershell
+python tools/bt_set.py 0 50 100          # set 0% -> 50% -> 100% over BT
+```
+
+The full loop runs on the one built-in adapter: `bt_set.py` / the app sends a
+command over GATT, the Pico re-broadcasts it, and `fake_lamp.py` catches the burst
+and prints the matching percentage. (If you run the scanner-based fake lamp and
+`bt_set.py` at the same time, give `bt_set.py --addr <BT address>` so it connects
+without a second scan — WinRT dislikes two simultaneous scans.)
+
 ## Limitations
 
 - **One-way control.** The system knows the state only of commands it sent itself.
