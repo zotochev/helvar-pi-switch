@@ -43,11 +43,11 @@
             <span>Bluetooth requires a Bluetooth adapter — none was found on this PC.</span>
           </div>
           <div id="bt-ui">
-            <div class="row" style="margin-bottom: 10px">
-              <button class="btn tonal" id="bt-scan"><span class="material-symbols-outlined">bluetooth_searching</span>Scan</button>
-              <span class="spacer" style="flex: 1"></span>
+            <div class="row" style="align-items: center; margin-bottom: 8px">
+              <span class="muted grow" id="bt-status">Scanning…</span>
+              <button class="btn icon" id="bt-scan" title="Scan again"><span class="material-symbols-outlined">refresh</span></button>
             </div>
-            <div class="list" id="bt-list"><div class="muted" style="padding: 8px 10px">Press “Scan” to find devices. No PIN needed — you'll be asked only if a device is PIN-protected.</div></div>
+            <div class="list" id="bt-list"></div>
           </div>
         </div>
         <div class="row" id="disconnect-row" style="margin-top: 10px; display: none">

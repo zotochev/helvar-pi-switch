@@ -234,6 +234,7 @@ async function checkBt() {
   const ok: boolean = await invoke("bt_available");
   $("#bt-missing").classList.toggle("hidden", ok);
   $("#bt-ui").classList.toggle("hidden", !ok);
+  if (ok) scanBt(); // scan right away on entering Bluetooth; the ↻ button re-scans
 }
 
 async function connectUsb() {
@@ -273,14 +274,22 @@ function connectWithPin(address: string) {
   setTimeout(() => inp.focus(), 50);
 }
 
+let btScanning = false;
 async function scanBt() {
+  if (btScanning) return; // ignore repeat taps while a scan is already running
+  btScanning = true;
   const list = $("#bt-list");
+  const status = $("#bt-status");
+  const btn = $("#bt-scan") as HTMLButtonElement;
+  btn.disabled = true;
+  status.textContent = "Scanning…";
   list.innerHTML = `<div class="list-item"><span class="spin"></span><span>Searching for devices…</span></div>`;
   try {
     const devs: { address: string; name: string; rssi: number; pin_required: boolean }[] =
       await invoke("scan_devices", { ms: 4000 });
     list.innerHTML = "";
-    if (devs.length === 0) { list.innerHTML = `<div class="muted" style="padding:8px 10px">No devices found.</div>`; return; }
+    if (devs.length === 0) { status.textContent = "No devices found"; return; }
+    status.textContent = `${devs.length} device${devs.length === 1 ? "" : "s"} found`;
     devs.forEach((d) => {
       const it = el("div", "list-item");
       const lock = d.pin_required ? ` ${sym("lock")}` : "";
@@ -290,7 +299,13 @@ async function scanBt() {
       it.append(b);
       list.append(it);
     });
-  } catch (e) { list.innerHTML = `<div class="banner">${sym("error")}<span>${escapeHtml(String(e))}</span></div>`; }
+  } catch (e) {
+    status.textContent = "Scan failed";
+    list.innerHTML = `<div class="banner">${sym("error")}<span>${escapeHtml(String(e))}</span></div>`;
+  } finally {
+    btScanning = false;
+    btn.disabled = false;
+  }
 }
 
 function onStatus(s: { connected: boolean; kind: string; label: string; error?: string | null }) {
