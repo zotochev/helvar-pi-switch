@@ -81,38 +81,61 @@ function syncZonesFromLamps(addrs: string[]) {
 }
 
 // ---------- rendering ----------
+interface ZoneView { sw: HTMLInputElement; range: HTMLInputElement; pct: HTMLElement; }
+let views: ZoneView[] = [];
+let dragging = -1; // index of the slider the user is currently dragging, or -1
+
+// Build the zone rows from scratch. Call this only when the SET of zones changes
+// (connect, add/remove lamps) — never on a slider move, or the <input> being
+// dragged would be recreated and the drag would break.
 function renderZones() {
   const box = $("#zones");
   const empty = $("#zones-empty");
+  views = [];
+  box.innerHTML = "";
   if (!connected || zones.length === 0) {
-    box.innerHTML = "";
+    empty.textContent = connected
+      ? "No lamps yet — use “Find and add lamps” below."
+      : "Connect to a device to see its zones.";
     empty.classList.remove("hidden");
     return;
   }
   empty.classList.add("hidden");
-  box.innerHTML = "";
   zones.forEach((z, i) => {
     const row = el("div", "zone");
-    // switch
     const sw = el("label", "switch");
     sw.innerHTML = `<input type="checkbox" ${z.level > 0 ? "checked" : ""}/><span class="track"></span><span class="thumb"></span>`;
-    (sw.querySelector("input") as HTMLInputElement).onchange = (e) => {
-      const on = (e.target as HTMLInputElement).checked;
-      const pct = on ? z.last || 100 : 0;
-      applyLocal(i, pct);
-    };
-    // middle
+    const swInput = sw.querySelector("input") as HTMLInputElement;
+    swInput.onchange = (e) => applyLocal(i, (e.target as HTMLInputElement).checked ? z.last || 100 : 0);
     const mid = el("div");
     mid.innerHTML = `<div class="name">${escapeHtml(z.name)}</div>`;
     const sw2 = el("div", "sliderwrap");
     const range = el("input") as HTMLInputElement;
     range.type = "range"; range.min = "0"; range.max = "100"; range.value = String(z.level);
     range.oninput = (e) => applyLocal(i, +(e.target as HTMLInputElement).value, true);
+    range.onpointerdown = () => { dragging = i; };
+    const endDrag = () => { if (dragging === i) dragging = -1; };
+    range.onpointerup = endDrag; range.onpointercancel = endDrag; range.onchange = endDrag;
     const pct = el("span", "pct", `${z.level}%`);
     sw2.append(range, pct);
     mid.append(sw2);
     row.append(sw, mid);
     box.append(row);
+    views[i] = { sw: swInput, range, pct };
+  });
+}
+
+// Update existing rows' values from state WITHOUT rebuilding the DOM, so an active
+// drag survives. Used for incoming level updates. Falls back to a full rebuild if
+// the zone set changed.
+function syncZones() {
+  if (!connected || zones.length !== views.length) { renderZones(); return; }
+  zones.forEach((z, i) => {
+    const v = views[i];
+    if (!v || dragging === i) return; // don't fight the slider under the user's finger
+    if (+v.range.value !== z.level) v.range.value = String(z.level);
+    v.pct.textContent = `${z.level}%`;
+    v.sw.checked = z.level > 0;
   });
 }
 
@@ -126,7 +149,14 @@ function applyLocal(i: number, pct: number, drag = false) {
   // one send and keep the UI from being overwritten during the reconnect.
   const bt = connKind === "bt";
   z.suppress = Date.now() + (bt ? 3000 : 900);
-  renderZones();
+  // Update just this row's readout in place; never rebuild while interacting. Don't
+  // write back the slider value during a drag — that's where the user's finger is.
+  const v = views[i];
+  if (v) {
+    v.pct.textContent = `${pct}%`;
+    v.sw.checked = pct > 0;
+    if (!drag && +v.range.value !== pct) v.range.value = String(pct);
+  }
   clearTimeout(sendTimers[i]);
   const delay = drag ? (bt ? 450 : 110) : 0;
   sendTimers[i] = window.setTimeout(() => setZone(i, pct), delay);
@@ -335,6 +365,7 @@ function openZonesEditor() {
   const work: { addr: string; name: string }[] = zones.map((z) => ({ addr: z.addr, name: z.name }));
   const body = el("div");
   body.append(el("div", "muted", "A lamp address is two hex digits (e.g. 7B, 7C). If you don't know the address, use “Find and add lamps” and change the brightness in the lamp's own app."));
+  body.append(el("div", "muted", "This office: lamps 7B, 7C · network 1A DF 70 00."));
   const rows = el("div", "list");
   function redraw() {
     rows.innerHTML = "";

@@ -36,8 +36,12 @@ struct Config {
   uint32_t magic = 0x48435433;  // "HCT3" (bumped: layout changed, old blobs ignored)
   uint8_t  tmpl[21] = {0x0D, 0xFF, 0x00, 0x00, 0x1A, 0xDF, 0x70, 0x00, 0x7B, 0x00, 0x00,
                        0x00, 0x00, 0x00, 0x02, 0x0A, 0x01, 0x03, 0x03, 0x34, 0x12};
-  uint8_t  lamps[8] = {0x7B, 0x7C};  // lamp addresses to cycle through
-  uint8_t  nLamps   = 2;
+  // No lamps by default, so a freshly flashed device (new owner / another office)
+  // starts clean instead of showing zones that control nothing there. Provision
+  // with the app's "Find and add lamps" or the zones editor, then `save`.
+  // Reference — this office's values: lamps 7B 7C, network 1A DF 70 00 (tmpl[4..7]).
+  uint8_t  lamps[8] = {0};  // lamp addresses to cycle through (DALI short addresses)
+  uint8_t  nLamps   = 0;
   int8_t   lampOff  = 8, levelOff = 9, seqOff = 13;
   uint8_t  step     = 5;     // % per detent
   int8_t   dir      = 1;     // +1 / -1 to flip rotation direction

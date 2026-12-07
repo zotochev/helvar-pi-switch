@@ -70,6 +70,33 @@ Note: while a BT control link is up, the Pico briefly drops it to broadcast each
 command to the lamp (a single radio can't do both at once) and the app reconnects
 automatically. This is normal; a short reconnect after each change is expected.
 
+## Provisioning for a new installation
+
+A freshly flashed controller ships with **no lamps configured** — on first connect
+the app shows an empty zone list and the **Add lamps** card. This is intentional:
+the lamp addresses and the network ID are specific to one ActiveAhead installation,
+so defaults from another office would only show zones that control nothing.
+
+To make the device control a given set of lamps it needs two things:
+
+1. **Lamp addresses** — the DALI short address of each lamp (one byte, e.g. `7B`, `7C`).
+2. **Network ID** — a 4-byte site identifier carried in the packet template
+   (`tmpl[4..7]`, e.g. `1A DF 70 00`).
+
+Two ways to provision, both in the app (USB or BT):
+
+- **Find and add lamps** — captures both the address and the network ID from the
+  air while you change a lamp's brightness in its own app. Note: this only works if
+  that control traffic is sent as the open broadcast packets this project uses; if
+  the installation drives its lamps over the encrypted ActiveAhead mesh, nothing is
+  captured (see Limitations).
+- **Zones → Edit** — type the lamp addresses manually (needs the network ID already
+  set in the template; adjust it with the firmware `byte 4 1A` … or `tmpl …`
+  commands, or the editor hint).
+
+After provisioning, `save` writes it to flash so it persists across power cycles.
+(This office's values, for reference: lamps `7B 7C`, network `1A DF 70 00`.)
+
 ## Building from source
 
 ### Firmware (PlatformIO)
