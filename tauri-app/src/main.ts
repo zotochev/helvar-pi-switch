@@ -140,20 +140,18 @@ function renderZones() {
     const sw2 = el("div", "sliderwrap");
     const range = el("input") as HTMLInputElement;
     range.type = "range"; range.min = "0"; range.max = "100"; range.value = String(z.level);
-    // USB: send live (debounced) while dragging. BT: update the UI only during
-    // the drag and send once on release — each mid-drag BT send makes the firmware
-    // drop the link and reconnect (~3–5 s), so dragging would churn the link.
+    // Send live (debounced) while dragging, over both USB and BT. The debounce
+    // in applyLocal coalesces rapid moves into one send once the drag settles,
+    // so the BT link isn't churned (each BT command briefly drops and reconnects
+    // the link, so per-move sends aren't possible — the debounce is the limit).
     range.oninput = (e) =>
-      applyLocal(i, +(e.target as HTMLInputElement).value, { drag: true, send: connKind !== "bt" });
+      applyLocal(i, +(e.target as HTMLInputElement).value, { drag: true });
     range.onpointerdown = () => { dragging = i; };
-    // `change` fires when the value is committed (mouse release, or a keyboard
-    // step). Clear the drag flag and, over BT, push the final value now.
-    range.onchange = (e) => {
-      dragging = -1;
-      if (connKind === "bt") applyLocal(i, +(e.target as HTMLInputElement).value, { drag: true });
-    };
+    // Just clear the drag flag on release or keyboard commit; the debounced send
+    // above already pushes the final value, so no extra send is needed here.
     const endDrag = () => { if (dragging === i) dragging = -1; };
     range.onpointerup = endDrag; range.onpointercancel = endDrag;
+    range.onchange = endDrag;
     const pct = el("span", "pct", `${z.level}%`);
     sw2.append(range, pct);
     mid.append(sw2);
