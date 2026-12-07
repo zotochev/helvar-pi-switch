@@ -19,6 +19,7 @@ let connected = false;
 let connKind = "";
 let zones: Zone[] = [];
 let deviceName = "";
+let connLabelRaw = ""; // transport-level label from status: COM port (USB) or address (BT)
 let btOn = true;
 
 // ---------- dom helpers ----------
@@ -89,6 +90,7 @@ function handleLine(line: string) {
     if (z && Date.now() > z.suppress) { z.level = +m[2]; if (z.level) z.last = z.level; syncZones(); }
   } else if ((m = line.match(/^name:"(.*?)" bt:(on|off)/))) {
     deviceName = m[1]; btOn = m[2] === "on";
+    refreshConnLabel(); // show the device's name once it's known
   }
 }
 
@@ -310,6 +312,15 @@ async function scanBt() {
   }
 }
 
+// Label for the connected device: over BT prefer its advertised name (falling
+// back to the address until the name arrives from `cfg`); over USB the COM port.
+function refreshConnLabel() {
+  if (!connected) return;
+  const text = connKind === "usb" ? "USB " + connLabelRaw : (deviceName || connLabelRaw);
+  $("#status-text").textContent = text;
+  $("#conn-label").textContent = text;
+}
+
 function onStatus(s: { connected: boolean; kind: string; label: string; error?: string | null }) {
   connected = s.connected;
   connKind = s.kind;
@@ -321,13 +332,13 @@ function onStatus(s: { connected: boolean; kind: string; label: string; error?: 
   $("#conn-setup").classList.toggle("hidden", connected);
   $("#conn-active").classList.toggle("hidden", !connected);
   if (connected) {
-    const label = (s.kind === "usb" ? "USB " : "Bluetooth ") + s.label;
-    txt.textContent = label;
+    connLabelRaw = s.label;
     $("#conn-ico").textContent = s.kind === "usb" ? "usb" : "bluetooth";
-    $("#conn-label").textContent = label;
+    refreshConnLabel();
     send("cfg"); // pull lamps + levels + name
   } else {
     txt.textContent = s.error ? "Error: " + s.error : "Not connected";
+    deviceName = "";
     zones = []; renderZones();
     if (s.error) toast(s.error);
   }
