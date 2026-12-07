@@ -17,41 +17,42 @@
 
     <main>
       <!-- connection -->
-      <section class="card">
+      <section class="card" id="conn-card">
         <h2><span class="material-symbols-outlined">cable</span>Connection</h2>
-        <div class="row" style="margin-bottom: 10px">
-          <div class="seg" id="transport">
-            <button data-t="usb" class="sel"><span class="material-symbols-outlined">usb</span>USB</button>
-            <button data-t="bt"><span class="material-symbols-outlined">bluetooth</span>Bluetooth</button>
+
+        <div id="conn-setup">
+          <div class="row" style="margin-bottom: 10px">
+            <div class="seg" id="transport">
+              <button data-t="usb" class="sel"><span class="material-symbols-outlined">usb</span>USB</button>
+              <button data-t="bt" title="Tap to scan for devices"><span class="material-symbols-outlined" id="bt-ico">bluetooth</span>Bluetooth</button>
+            </div>
+          </div>
+
+          <div id="pane-usb">
+            <div class="row">
+              <div class="field grow">
+                <label>COM port</label>
+                <select id="usb-port"></select>
+              </div>
+              <button class="btn icon" id="usb-refresh" title="Refresh"><span class="material-symbols-outlined">refresh</span></button>
+              <button class="btn filled" id="usb-connect">Connect</button>
+            </div>
+          </div>
+
+          <div id="pane-bt" class="hidden">
+            <div id="bt-missing" class="banner hidden">
+              <span class="material-symbols-outlined">bluetooth_disabled</span>
+              <span>Bluetooth requires a Bluetooth adapter — none was found on this PC.</span>
+            </div>
+            <div id="bt-ui">
+              <div class="list" id="bt-list"></div>
+            </div>
           </div>
         </div>
 
-        <div id="pane-usb">
-          <div class="row">
-            <div class="field grow">
-              <label>COM port</label>
-              <select id="usb-port"></select>
-            </div>
-            <button class="btn icon" id="usb-refresh" title="Refresh"><span class="material-symbols-outlined">refresh</span></button>
-            <button class="btn filled" id="usb-connect">Connect</button>
-          </div>
-        </div>
-
-        <div id="pane-bt" class="hidden">
-          <div id="bt-missing" class="banner hidden">
-            <span class="material-symbols-outlined">bluetooth_disabled</span>
-            <span>Bluetooth requires a Bluetooth adapter — none was found on this PC.</span>
-          </div>
-          <div id="bt-ui">
-            <div class="row" style="align-items: center; margin-bottom: 8px">
-              <span class="muted grow" id="bt-status">Scanning…</span>
-              <button class="btn icon" id="bt-scan" title="Scan again"><span class="material-symbols-outlined">refresh</span></button>
-            </div>
-            <div class="list" id="bt-list"></div>
-          </div>
-        </div>
-        <div class="row" id="disconnect-row" style="margin-top: 10px; display: none">
-          <span class="spacer"></span>
+        <div id="conn-active" class="conn-active hidden">
+          <span class="material-symbols-outlined" id="conn-ico">usb</span>
+          <span class="grow" id="conn-label">Connected</span>
           <button class="btn text" id="disconnect"><span class="material-symbols-outlined">link_off</span>Disconnect</button>
         </div>
       </section>

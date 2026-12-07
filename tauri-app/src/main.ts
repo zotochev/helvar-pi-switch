@@ -274,22 +274,25 @@ function connectWithPin(address: string) {
   setTimeout(() => inp.focus(), 50);
 }
 
+// Scanning is driven by the Bluetooth segment button: entering BT scans, and
+// tapping Bluetooth again re-scans. Feedback is the list spinner plus a pulse on
+// the button's icon — there's no separate scan control row.
 let btScanning = false;
 async function scanBt() {
   if (btScanning) return; // ignore repeat taps while a scan is already running
   btScanning = true;
   const list = $("#bt-list");
-  const status = $("#bt-status");
-  const btn = $("#bt-scan") as HTMLButtonElement;
-  btn.disabled = true;
-  status.textContent = "Scanning…";
+  const btBtn = $('#transport button[data-t="bt"]');
+  btBtn.classList.add("scanning");
   list.innerHTML = `<div class="list-item"><span class="spin"></span><span>Searching for devices…</span></div>`;
   try {
     const devs: { address: string; name: string; rssi: number; pin_required: boolean }[] =
       await invoke("scan_devices", { ms: 4000 });
     list.innerHTML = "";
-    if (devs.length === 0) { status.textContent = "No devices found"; return; }
-    status.textContent = `${devs.length} device${devs.length === 1 ? "" : "s"} found`;
+    if (devs.length === 0) {
+      list.innerHTML = `<div class="muted" style="padding:8px 10px">No devices found — tap Bluetooth to scan again.</div>`;
+      return;
+    }
     devs.forEach((d) => {
       const it = el("div", "list-item");
       const lock = d.pin_required ? ` ${sym("lock")}` : "";
@@ -300,11 +303,10 @@ async function scanBt() {
       list.append(it);
     });
   } catch (e) {
-    status.textContent = "Scan failed";
     list.innerHTML = `<div class="banner">${sym("error")}<span>${escapeHtml(String(e))}</span></div>`;
   } finally {
     btScanning = false;
-    btn.disabled = false;
+    btBtn.classList.remove("scanning");
   }
 }
 
@@ -313,13 +315,19 @@ function onStatus(s: { connected: boolean; kind: string; label: string; error?: 
   connKind = s.kind;
   const chip = $("#status"); const txt = $("#status-text");
   chip.classList.toggle("on", connected);
+  // Collapse the Connection card to a single compact row when connected, so the
+  // transport picker / Connect controls and Disconnect are never shown together.
+  $("#conn-card").classList.toggle("connected", connected);
+  $("#conn-setup").classList.toggle("hidden", connected);
+  $("#conn-active").classList.toggle("hidden", !connected);
   if (connected) {
-    txt.textContent = (s.kind === "usb" ? "USB " : "Bluetooth ") + s.label;
-    $("#disconnect-row").style.display = "flex";
+    const label = (s.kind === "usb" ? "USB " : "Bluetooth ") + s.label;
+    txt.textContent = label;
+    $("#conn-ico").textContent = s.kind === "usb" ? "usb" : "bluetooth";
+    $("#conn-label").textContent = label;
     send("cfg"); // pull lamps + levels + name
   } else {
     txt.textContent = s.error ? "Error: " + s.error : "Not connected";
-    $("#disconnect-row").style.display = "none";
     zones = []; renderZones();
     if (s.error) toast(s.error);
   }
@@ -497,7 +505,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     b.addEventListener("click", () => setTransport((b as HTMLElement).dataset.t as "usb" | "bt")));
   $("#usb-refresh").addEventListener("click", refreshPorts);
   $("#usb-connect").addEventListener("click", connectUsb);
-  $("#bt-scan").addEventListener("click", scanBt);
   $("#disconnect").addEventListener("click", () => invoke("disconnect"));
   $("#btn-learn").addEventListener("click", () => { if (connected) learnDlg.open(); else toast("Connect to a device first."); });
   $("#btn-zones").addEventListener("click", openZonesEditor);

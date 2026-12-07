@@ -114,6 +114,19 @@ main { padding: 10px 12px; max-width: 760px; margin: 0 auto; display: grid; gap:
   display: flex; align-items: center; gap: 8px;
 }
 
+/* ---- connection card states ---- */
+/* When connected, the setup controls are hidden and the card collapses to a
+   single compact row — so Connect and Disconnect are never shown together. */
+.conn-active { display: flex; align-items: center; gap: 10px; }
+.conn-active #conn-ico { color: var(--md-primary); }
+.conn-active #conn-label { font-size: 14px; font-weight: 500; }
+.conn-active .btn.text { margin: -4px -4px -4px 0; }
+#conn-card.connected { padding: 8px 8px 8px 14px; }
+#conn-card.connected h2 { display: none; }
+/* The Bluetooth segment button is the scan control; pulse its icon while scanning. */
+#transport button[data-t="bt"].scanning #bt-ico { animation: btpulse 1s ease-in-out infinite; }
+@keyframes btpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
 /* ---- buttons ---- */
 .btn {
   border: none;
