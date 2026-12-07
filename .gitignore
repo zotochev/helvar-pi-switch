@@ -1,0 +1,38 @@
+# ---- Python ----
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ---- Editors / IDE ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+
+# ---- Logs ----
+logs/
+*.log
+
+# ---- Node / Vite (tauri-app frontend) ----
+tauri-app/node_modules/
+tauri-app/dist/
+tauri-app/dist-ssr/
+*.local
+
+# ---- Rust / Tauri backend ----
+tauri-app/src-tauri/target/
+tauri-app/src-tauri/gen/schemas/
+
+# ---- PlatformIO firmware builds ----
+firmware/*/.pio/
+
+# ---- PyInstaller (old tray app) ----
+tray_app/build/
+tray_app/dist/
