@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,14 +11,14 @@
       <span class="material-symbols-outlined" style="color: var(--md-primary)">lightbulb</span>
       <h1>Helvar</h1>
       <span class="spacer"></span>
-      <div id="status" class="status-chip"><span class="dot"></span><span id="status-text">Не подключено</span></div>
-      <button class="btn icon" id="btn-settings" title="Настройки"><span class="material-symbols-outlined">settings</span></button>
+      <div id="status" class="status-chip"><span class="dot"></span><span id="status-text">Not connected</span></div>
+      <button class="btn icon" id="btn-settings" title="Settings"><span class="material-symbols-outlined">settings</span></button>
     </header>
 
     <main>
       <!-- connection -->
       <section class="card">
-        <h2><span class="material-symbols-outlined">cable</span>Подключение</h2>
+        <h2><span class="material-symbols-outlined">cable</span>Connection</h2>
         <div class="row" style="margin-bottom: 12px">
           <div class="seg" id="transport">
             <button data-t="usb" class="sel"><span class="material-symbols-outlined">usb</span>USB</button>
@@ -29,60 +29,60 @@
         <div id="pane-usb">
           <div class="row">
             <div class="field grow">
-              <label>COM-порт</label>
+              <label>COM port</label>
               <select id="usb-port"></select>
             </div>
-            <button class="btn icon" id="usb-refresh" title="Обновить"><span class="material-symbols-outlined">refresh</span></button>
-            <button class="btn filled" id="usb-connect">Подключить</button>
+            <button class="btn icon" id="usb-refresh" title="Refresh"><span class="material-symbols-outlined">refresh</span></button>
+            <button class="btn filled" id="usb-connect">Connect</button>
           </div>
         </div>
 
         <div id="pane-bt" class="hidden">
           <div id="bt-missing" class="banner hidden">
             <span class="material-symbols-outlined">bluetooth_disabled</span>
-            <span>Для работы по Bluetooth нужен Bluetooth-адаптер — он не найден на этом ПК.</span>
+            <span>Bluetooth requires a Bluetooth adapter — none was found on this PC.</span>
           </div>
           <div id="bt-ui">
             <div class="row" style="margin-bottom: 10px">
               <div class="field grow">
-                <label>PIN устройства</label>
+                <label>Device PIN</label>
                 <input id="bt-pin" inputmode="numeric" maxlength="8" placeholder="0000" />
               </div>
-              <button class="btn tonal" id="bt-scan"><span class="material-symbols-outlined">bluetooth_searching</span>Найти</button>
+              <button class="btn tonal" id="bt-scan"><span class="material-symbols-outlined">bluetooth_searching</span>Scan</button>
             </div>
-            <div class="list" id="bt-list"><div class="muted" style="padding: 8px 10px">Нажмите «Найти» для поиска устройств.</div></div>
+            <div class="list" id="bt-list"><div class="muted" style="padding: 8px 10px">Press “Scan” to search for devices.</div></div>
           </div>
         </div>
         <div class="row" id="disconnect-row" style="margin-top: 12px; display: none">
           <span class="spacer"></span>
-          <button class="btn text" id="disconnect"><span class="material-symbols-outlined">link_off</span>Отключить</button>
+          <button class="btn text" id="disconnect"><span class="material-symbols-outlined">link_off</span>Disconnect</button>
         </div>
       </section>
 
       <!-- zones -->
       <section class="card" id="zones-card">
         <h2>
-          <span class="material-symbols-outlined">dashboard</span>Зоны
+          <span class="material-symbols-outlined">dashboard</span>Zones
           <span class="spacer" style="flex: 1"></span>
-          <button class="btn text" id="btn-zones" style="margin: -8px 0"><span class="material-symbols-outlined">edit</span>Править</button>
+          <button class="btn text" id="btn-zones" style="margin: -8px 0"><span class="material-symbols-outlined">edit</span>Edit</button>
         </h2>
         <div id="zones"></div>
-        <div id="zones-empty" class="muted" style="padding: 8px 4px">Подключитесь к устройству, чтобы увидеть зоны.</div>
+        <div id="zones-empty" class="muted" style="padding: 8px 4px">Connect to a device to see its zones.</div>
       </section>
 
       <!-- presets -->
       <section class="card" id="presets-card">
-        <h2><span class="material-symbols-outlined">tune</span>Все зоны</h2>
+        <h2><span class="material-symbols-outlined">tune</span>All zones</h2>
         <div class="presets" id="presets"></div>
       </section>
 
       <!-- discovery -->
       <section class="card">
-        <h2><span class="material-symbols-outlined">lightbulb_circle</span>Добавить лампы</h2>
-        <button class="btn filled" id="btn-learn" style="width: 100%; justify-content: center"><span class="material-symbols-outlined">add</span>Найти и добавить лампы</button>
-        <p class="muted" style="margin: 10px 2px 0">Покрутите яркость нужной лампы в её «родном» приложении — контроллер поймает её адрес и сеть и добавит в зоны.</p>
+        <h2><span class="material-symbols-outlined">lightbulb_circle</span>Add lamps</h2>
+        <button class="btn filled" id="btn-learn" style="width: 100%; justify-content: center"><span class="material-symbols-outlined">add</span>Find and add lamps</button>
+        <p class="muted" style="margin: 10px 2px 0">Change the brightness of the lamp you want in its own app — the controller will catch its address and network and add it to the zones.</p>
         <div style="margin-top: 14px; border-top: 1px solid var(--md-outline-variant); padding-top: 10px">
-          <button class="btn text" id="btn-scan"><span class="material-symbols-outlined">radar</span>Показать устройства в эфире (диагностика)</button>
+          <button class="btn text" id="btn-scan"><span class="material-symbols-outlined">radar</span>Show nearby devices (diagnostics)</button>
         </div>
       </section>
     </main>

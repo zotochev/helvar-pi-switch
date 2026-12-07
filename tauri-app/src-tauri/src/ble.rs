@@ -124,7 +124,7 @@ pub async fn run(
                 if short { dead_streak += 1 } else { dead_streak = 0 }
                 blog(&format!("session end: link lost (short={short}, streak={dead_streak}) -> reconnect"));
                 if dead_streak >= 5 {
-                    outcome_err = Some("Bluetooth-связь нестабильна".into());
+                    outcome_err = Some("Bluetooth connection is unstable".into());
                     break;
                 }
                 tokio::time::sleep(Duration::from_millis(600)).await;

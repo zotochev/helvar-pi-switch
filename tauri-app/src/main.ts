@@ -71,7 +71,7 @@ function syncZonesFromLamps(addrs: string[]) {
     const prev = zones.find((z) => z.addr === addr);
     return {
       addr,
-      name: cfg.names[addr] || prev?.name || `Зона ${i + 1}`,
+      name: cfg.names[addr] || prev?.name || `Zone ${i + 1}`,
       level: prev?.level ?? 0,
       last: prev?.last ?? 100,
       suppress: 0,
@@ -184,27 +184,27 @@ async function connectUsb() {
   try {
     await invoke("connect_usb", { port });
     cfg.lastPort = port; saveCfg();
-  } catch (e) { toast("Не удалось открыть порт: " + e); }
+  } catch (e) { toast("Could not open port: " + e); }
 }
 
 async function connectBt(address: string) {
   const pin = ($("#bt-pin") as HTMLInputElement).value || "0000";
   cfg.pin = pin; saveCfg();
   await invoke("connect_bt", { address, pin });
-  toast("Подключение по Bluetooth…");
+  toast("Connecting over Bluetooth…");
 }
 
 async function scanBt() {
   const list = $("#bt-list");
-  list.innerHTML = `<div class="list-item"><span class="spin"></span><span>Поиск устройств…</span></div>`;
+  list.innerHTML = `<div class="list-item"><span class="spin"></span><span>Searching for devices…</span></div>`;
   try {
     const devs: { address: string; name: string; rssi: number }[] = await invoke("scan_devices", { ms: 4000 });
     list.innerHTML = "";
-    if (devs.length === 0) { list.innerHTML = `<div class="muted" style="padding:8px 10px">Устройства не найдены.</div>`; return; }
+    if (devs.length === 0) { list.innerHTML = `<div class="muted" style="padding:8px 10px">No devices found.</div>`; return; }
     devs.forEach((d) => {
       const it = el("div", "list-item");
       it.innerHTML = `${sym("bluetooth")}<div class="grow"><div>${escapeHtml(d.name)}</div><div class="mono">${d.address} · ${d.rssi} dBm</div></div>`;
-      const b = el("button", "btn filled", "Подключить") as HTMLButtonElement;
+      const b = el("button", "btn filled", "Connect") as HTMLButtonElement;
       b.onclick = () => connectBt(d.address);
       it.append(b);
       list.append(it);
@@ -222,7 +222,7 @@ function onStatus(s: { connected: boolean; kind: string; label: string; error?: 
     $("#disconnect-row").style.display = "flex";
     send("cfg"); // pull lamps + levels + name
   } else {
-    txt.textContent = s.error ? "Ошибка: " + s.error : "Не подключено";
+    txt.textContent = s.error ? "Error: " + s.error : "Not connected";
     $("#disconnect-row").style.display = "none";
     zones = []; renderZones();
     if (s.error) toast(s.error);
@@ -260,10 +260,10 @@ const scanDlg = {
   open() {
     this.active = true;
     const body = el("div");
-    const head = el("div", "list-item", `<span class="spin"></span><span>Сканирование…</span>`);
+    const head = el("div", "list-item", `<span class="spin"></span><span>Scanning…</span>`);
     this.listEl = el("div", "list");
     body.append(head, this.listEl);
-    openDialog("Устройства в эфире", body, [dlgBtn("Закрыть", "text", closeDialog)]);
+    openDialog("Nearby devices", body, [dlgBtn("Close", "text", closeDialog)]);
     send("scan 5");
   },
   feed(line: string) {
@@ -273,11 +273,11 @@ const scanDlg = {
       const nameM = line.match(/name="(.*?)"/);
       const helvar = /HELVAR/.test(flags);
       const it = el("div", "list-item" + (helvar ? " hl" : ""));
-      it.innerHTML = `${sym(helvar ? "lightbulb" : "bluetooth")}<div class="grow"><div>${escapeHtml(nameM ? nameM[1] : "(без имени)")}</div><div class="mono">${addr} · ${rssi} dBm${flags && flags !== "-" ? " · " + flags : ""}</div></div>${helvar ? '<span class="tag">Helvar</span>' : ""}`;
+      it.innerHTML = `${sym(helvar ? "lightbulb" : "bluetooth")}<div class="grow"><div>${escapeHtml(nameM ? nameM[1] : "(no name)")}</div><div class="mono">${addr} · ${rssi} dBm${flags && flags !== "-" ? " · " + flags : ""}</div></div>${helvar ? '<span class="tag">Helvar</span>' : ""}`;
       this.listEl?.append(it);
     } else if (line.startsWith("SCAN done")) {
       const head = $("#dlg-body").querySelector(".list-item");
-      if (head) head.innerHTML = `${sym("check")}<span>${escapeHtml(line.replace("SCAN done", "Найдено:").replace("devices", "устройств"))}</span>`;
+      if (head) head.innerHTML = `${sym("check")}<span>${escapeHtml(line.replace("SCAN done", "Found:"))}</span>`;
     }
   },
 };
@@ -291,14 +291,14 @@ const learnDlg = {
     this.active = true;
     this.found = [];
     const body = el("div");
-    body.append(el("div", "muted", "Покрутите яркость каждой лампы в её родном приложении — устройство поймает их адреса."));
-    const head = el("div", "list-item", `<span class="spin"></span><span>Слушаю 8 c…</span>`);
+    body.append(el("div", "muted", "Change the brightness of each lamp in its own app — the device will catch their addresses."));
+    const head = el("div", "list-item", `<span class="spin"></span><span>Listening for 8 s…</span>`);
     this.listEl = el("div", "list");
     body.append(head, this.listEl);
-    const addBtn = dlgBtn("Добавить в зоны", "filled", () => this.add());
+    const addBtn = dlgBtn("Add to zones", "filled", () => this.add());
     (addBtn as HTMLButtonElement).disabled = true;
     (addBtn as HTMLButtonElement).id = "learn-add";
-    openDialog("Добавить лампы", body, [dlgBtn("Закрыть", "text", closeDialog), addBtn]);
+    openDialog("Add lamps", body, [dlgBtn("Close", "text", closeDialog), addBtn]);
     send("listen 8");
   },
   feed(line: string) {
@@ -308,12 +308,12 @@ const learnDlg = {
       if (this.found.some((f) => f.lamp === lamp)) return;
       this.found.push({ lamp, net: m[2].toUpperCase(), rssi: m[3] });
       const it = el("div", "list-item");
-      it.innerHTML = `${sym("lightbulb")}<div class="grow"><div>Лампа 0x${lamp}</div><div class="mono">net ${m[2].toUpperCase()} · ${m[3]} dBm</div></div>`;
+      it.innerHTML = `${sym("lightbulb")}<div class="grow"><div>Lamp 0x${lamp}</div><div class="mono">net ${m[2].toUpperCase()} · ${m[3]} dBm</div></div>`;
       this.listEl?.append(it);
       const add = $("#learn-add") as HTMLButtonElement; if (add) add.disabled = false;
     } else if (line.startsWith("LEARN done")) {
       const head = $("#dlg-body").querySelector(".list-item");
-      if (head) head.innerHTML = `${sym("check")}<span>Поймано ламп: ${this.found.length}</span>`;
+      if (head) head.innerHTML = `${sym("check")}<span>Lamps caught: ${this.found.length}</span>`;
     }
   },
   async add() {
@@ -321,7 +321,7 @@ const learnDlg = {
     const net = this.found[0].net; // 1A DF 70 00
     for (let i = 0; i < 4; i++) await send(`byte ${4 + i} ${net.substr(i * 2, 2)}`);
     await send("lamps " + this.found.map((f) => f.lamp).join(" "));
-    this.found.forEach((f, i) => { cfg.names[f.lamp] = cfg.names[f.lamp] || `Зона ${i + 1}`; });
+    this.found.forEach((f, i) => { cfg.names[f.lamp] = cfg.names[f.lamp] || `Zone ${i + 1}`; });
     saveCfg();
     await send("save");
     await send("cfg");
@@ -331,10 +331,10 @@ const learnDlg = {
 
 // zones editor — add/remove/rename lamps by DALI address, pushed to the device
 function openZonesEditor() {
-  if (!connected) { toast("Подключитесь к устройству, чтобы править зоны."); return; }
+  if (!connected) { toast("Connect to a device to edit zones."); return; }
   const work: { addr: string; name: string }[] = zones.map((z) => ({ addr: z.addr, name: z.name }));
   const body = el("div");
-  body.append(el("div", "muted", "Адрес лампы — две hex-цифры (напр. 7B, 7C). Если не знаете адрес — используйте «Найти и добавить лампы», крутя яркость в родном приложении."));
+  body.append(el("div", "muted", "A lamp address is two hex digits (e.g. 7B, 7C). If you don't know the address, use “Find and add lamps” and change the brightness in the lamp's own app."));
   const rows = el("div", "list");
   function redraw() {
     rows.innerHTML = "";
@@ -343,7 +343,7 @@ function openZonesEditor() {
       const wrap = el("div", "grow"); wrap.style.display = "flex"; wrap.style.gap = "8px"; wrap.style.alignItems = "center";
       const a = el("input") as HTMLInputElement; a.className = "addr"; a.value = w.addr; a.maxLength = 2; a.placeholder = "7B";
       a.oninput = () => { w.addr = a.value.toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 2); a.value = w.addr; };
-      const n = el("input") as HTMLInputElement; n.value = w.name; n.style.flex = "1"; n.placeholder = "Название зоны";
+      const n = el("input") as HTMLInputElement; n.value = w.name; n.style.flex = "1"; n.placeholder = "Zone name";
       n.oninput = () => (w.name = n.value);
       wrap.append(a, n);
       const del = el("button", "btn icon", sym("delete")) as HTMLButtonElement;
@@ -351,21 +351,21 @@ function openZonesEditor() {
       r.append(wrap, del);
       rows.append(r);
     });
-    if (work.length === 0) rows.append(el("div", "muted", "Нет ламп — добавьте по адресу."));
+    if (work.length === 0) rows.append(el("div", "muted", "No lamps — add one by address."));
   }
   redraw();
   body.append(rows);
-  const addBtn = dlgBtn("Добавить лампу", "tonal", () => { work.push({ addr: "", name: `Зона ${work.length + 1}` }); redraw(); });
+  const addBtn = dlgBtn("Add lamp", "tonal", () => { work.push({ addr: "", name: `Zone ${work.length + 1}` }); redraw(); });
   addBtn.style.marginTop = "6px";
   body.append(addBtn);
 
-  openDialog("Зоны / лампы", body, [
-    dlgBtn("Отмена", "text", closeDialog),
-    dlgBtn("Сохранить", "filled", async () => {
+  openDialog("Zones / lamps", body, [
+    dlgBtn("Cancel", "text", closeDialog),
+    dlgBtn("Save", "filled", async () => {
       const valid = work.filter((w) => /^[0-9A-F]{2}$/.test(w.addr));
       const seen = new Set<string>();
       const uniq = valid.filter((w) => (seen.has(w.addr) ? false : seen.add(w.addr)));
-      if (uniq.length === 0) { toast("Добавьте хотя бы одну лампу с корректным адресом (2 hex-цифры)."); return; }
+      if (uniq.length === 0) { toast("Add at least one lamp with a valid address (2 hex digits)."); return; }
       uniq.forEach((w) => { cfg.names[w.addr] = w.name.trim() || cfg.names[w.addr] || `0x${w.addr}`; });
       saveCfg();
       await send("lamps " + uniq.map((w) => w.addr).join(" "));
@@ -381,23 +381,23 @@ function refreshSettingsDlg() { /* dialog rebuilt on open */ }
 function openSettings() {
   const usb = connected && connKind === "usb";
   const body = el("div");
-  if (!usb) body.append(el("div", "banner", `${sym("info")}<span>Имя, PIN и Bluetooth меняются только при подключении по USB.</span>`));
+  if (!usb) body.append(el("div", "banner", `${sym("info")}<span>Name, PIN and Bluetooth can only be changed while connected over USB.</span>`));
 
-  const nameF = el("div", "field"); nameF.innerHTML = `<label>Имя устройства (для поиска по BT)</label>`;
+  const nameF = el("div", "field"); nameF.innerHTML = `<label>Device name (shown when scanning over BT)</label>`;
   const nameI = el("input") as HTMLInputElement; nameI.value = deviceName; nameI.maxLength = 20; nameI.disabled = !usb;
   nameF.append(nameI); body.append(nameF);
 
-  const pinF = el("div", "field"); pinF.innerHTML = `<label>PIN (0–8 символов)</label>`;
-  const pinI = el("input") as HTMLInputElement; pinI.maxLength = 8; pinI.placeholder = "не менять"; pinI.disabled = !usb;
+  const pinF = el("div", "field"); pinF.innerHTML = `<label>PIN (0–8 characters)</label>`;
+  const pinI = el("input") as HTMLInputElement; pinI.maxLength = 8; pinI.placeholder = "leave unchanged"; pinI.disabled = !usb;
   pinF.append(pinI); body.append(pinF);
 
   const btF = el("label", "row"); btF.style.alignItems = "center";
-  btF.innerHTML = `<span class="switch"><input type="checkbox" ${btOn ? "checked" : ""} ${usb ? "" : "disabled"}/><span class="track"></span><span class="thumb"></span></span><span>Bluetooth включён</span>`;
+  btF.innerHTML = `<span class="switch"><input type="checkbox" ${btOn ? "checked" : ""} ${usb ? "" : "disabled"}/><span class="track"></span><span class="thumb"></span></span><span>Bluetooth enabled</span>`;
   body.append(btF);
 
-  const actions = [dlgBtn("Закрыть", "text", closeDialog)];
+  const actions = [dlgBtn("Close", "text", closeDialog)];
   if (usb) {
-    actions.push(dlgBtn("Применить", "filled", async () => {
+    actions.push(dlgBtn("Apply", "filled", async () => {
       if (nameI.value.trim() && nameI.value.trim() !== deviceName) await send(`name ${nameI.value.trim()}`);
       if (pinI.value) await send(`pin ${pinI.value}`);
       const on = (btF.querySelector("input") as HTMLInputElement).checked;
@@ -407,7 +407,7 @@ function openSettings() {
       closeDialog();
     }));
   }
-  openDialog("Настройки устройства", body, actions);
+  openDialog("Device settings", body, actions);
 }
 
 // ---------- config persistence ----------
@@ -432,8 +432,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("#usb-connect").addEventListener("click", connectUsb);
   $("#bt-scan").addEventListener("click", scanBt);
   $("#disconnect").addEventListener("click", () => invoke("disconnect"));
-  $("#btn-scan").addEventListener("click", () => { if (connected) scanDlg.open(); else toast("Сначала подключитесь к устройству."); });
-  $("#btn-learn").addEventListener("click", () => { if (connected) learnDlg.open(); else toast("Сначала подключитесь к устройству."); });
+  $("#btn-scan").addEventListener("click", () => { if (connected) scanDlg.open(); else toast("Connect to a device first."); });
+  $("#btn-learn").addEventListener("click", () => { if (connected) learnDlg.open(); else toast("Connect to a device first."); });
   $("#btn-zones").addEventListener("click", openZonesEditor);
   $("#btn-settings").addEventListener("click", openSettings);
   $("#scrim").addEventListener("click", (e) => { if (e.target === $("#scrim")) closeDialog(); });

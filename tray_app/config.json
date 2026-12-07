@@ -9,11 +9,11 @@
   "zones": [
     {
       "addr": "7B",
-      "name": "Зона 1"
+      "name": "Zone 1"
     },
     {
       "addr": "7C",
-      "name": "Зона 2"
+      "name": "Zone 2"
     }
   ]
 }

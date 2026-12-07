@@ -53,8 +53,8 @@ DEFAULT_CONFIG = {
     "presets": [0, 25, 50, 100],
     # zones overlay friendly names onto the firmware's lamp addresses.
     "zones": [
-        {"addr": "7B", "name": "Зона 1"},
-        {"addr": "7C", "name": "Зона 2"},
+        {"addr": "7B", "name": "Zone 1"},
+        {"addr": "7C", "name": "Zone 2"},
     ],
 }
 
@@ -371,7 +371,7 @@ class ScanDialog:
     def __init__(self, app: "TrayApp") -> None:
         self.app = app
         self.win = ctk.CTkToplevel(app.root)
-        self.win.title("Сканирование BLE")
+        self.win.title("BLE scan")
         self.win.geometry("580x440")
         self.win.transient(app.root)
         self.win.protocol("WM_DELETE_WINDOW", self.close)
@@ -381,8 +381,8 @@ class ScanDialog:
 
         cols = ("rssi", "mac", "flags", "name", "extra")
         self.tree = ttk.Treeview(self.win, columns=cols, show="headings", height=12)
-        for c, w, t in [("rssi", 56, "RSSI"), ("mac", 140, "MAC"), ("flags", 130, "Флаги"),
-                        ("name", 120, "Имя"), ("extra", 120, "mfg / uuids")]:
+        for c, w, t in [("rssi", 56, "RSSI"), ("mac", 140, "MAC"), ("flags", 130, "Flags"),
+                        ("name", 120, "Name"), ("extra", 120, "mfg / uuids")]:
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor="w")
         self.tree.tag_configure("hlv", background="#5a4500")
@@ -390,16 +390,16 @@ class ScanDialog:
 
         ctk.CTkLabel(
             self.win, wraplength=550, justify="left", text_color="#999",
-            text="Показаны BLE-устройства вокруг, похожие на Helvar/mesh выделены. "
-                 "Адреса управления (7B/7C) берутся из команд приложения (снифер) — "
-                 "в собственных биконах ламп их обычно нет.",
+            text="Shows nearby BLE devices; those resembling Helvar/mesh are highlighted. "
+                 "Control addresses (7B/7C) come from the app's command packets (sniffer) — "
+                 "the lamps' own beacons usually don't carry them.",
         ).pack(fill="x", padx=10, pady=(0, 4))
 
         btns = ctk.CTkFrame(self.win, fg_color="transparent")
         btns.pack(fill="x", padx=10, pady=(0, 10))
-        self.again = ctk.CTkButton(btns, text="Повторить", width=100, command=self.rescan)
+        self.again = ctk.CTkButton(btns, text="Rescan", width=100, command=self.rescan)
         self.again.pack(side="left")
-        ctk.CTkButton(btns, text="Закрыть", width=100, fg_color="#555",
+        ctk.CTkButton(btns, text="Close", width=100, fg_color="#555",
                       command=self.close).pack(side="right")
 
         self.rescan()
@@ -407,7 +407,7 @@ class ScanDialog:
     def rescan(self) -> None:
         for i in self.tree.get_children():
             self.tree.delete(i)
-        self.status.configure(text="Сканирование ~6 c…", text_color="#e0a030")
+        self.status.configure(text="Scanning ~6 s…", text_color="#e0a030")
         self.again.configure(state="disabled")
         self.app.link.scan(6)
 
@@ -421,7 +421,7 @@ class ScanDialog:
                          tags=("hlv",) if interesting else ())
 
     def on_done(self, n: int) -> None:
-        self.status.configure(text=f"Найдено устройств: {n}. Helvar/mesh выделены жёлтым.",
+        self.status.configure(text=f"Devices found: {n}. Helvar/mesh highlighted in yellow.",
                               text_color="#3aa655")
         self.again.configure(state="normal")
 
@@ -438,39 +438,39 @@ class LearnDialog:
         self.app = app
         self.found: list[dict] = []
         self.win = ctk.CTkToplevel(app.root)
-        self.win.title("Поймать лампы")
+        self.win.title("Catch lamps")
         self.win.geometry("560x440")
         self.win.transient(app.root)
         self.win.protocol("WM_DELETE_WINDOW", self.close)
 
-        ctk.CTkLabel(self.win, text="Поймать адреса ламп",
+        ctk.CTkLabel(self.win, text="Catch lamp addresses",
                      font=ctk.CTkFont(size=14, weight="bold")).pack(pady=(10, 0))
         ctk.CTkLabel(
             self.win, wraplength=530, justify="left", text_color="#bbb",
-            text="Нажми «Слушать», затем в приложении Helvar поводи ползунок яркости "
-                 "по каждой лампе. Пойманные адреса появятся ниже — кнопкой добавишь их "
-                 "в зоны (адрес сети запишется в прошивку автоматически).",
+            text="Press “Listen”, then in the Helvar app drag the brightness slider "
+                 "for each lamp. The caught addresses appear below — the button adds them "
+                 "to zones (the network address is written to the firmware automatically).",
         ).pack(fill="x", padx=10, pady=(2, 6))
 
-        self.status = ctk.CTkLabel(self.win, text="готов", text_color="#888")
+        self.status = ctk.CTkLabel(self.win, text="ready", text_color="#888")
         self.status.pack()
 
         cols = ("lamp", "net", "level", "rssi", "hits")
         self.tree = ttk.Treeview(self.win, columns=cols, show="headings", height=9)
-        for c, w, t in [("lamp", 90, "Лампа"), ("net", 130, "Сеть"), ("level", 80, "Уровень"),
-                        ("rssi", 70, "RSSI"), ("hits", 70, "Пакетов")]:
+        for c, w, t in [("lamp", 90, "Lamp"), ("net", 130, "Network"), ("level", 80, "Level"),
+                        ("rssi", 70, "RSSI"), ("hits", 70, "Packets")]:
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor="w")
         self.tree.pack(fill="both", expand=True, padx=10, pady=4)
 
         btns = ctk.CTkFrame(self.win, fg_color="transparent")
         btns.pack(fill="x", padx=10, pady=(0, 10))
-        self.listen_btn = ctk.CTkButton(btns, text="Слушать (15 c)", width=120, command=self.listen)
+        self.listen_btn = ctk.CTkButton(btns, text="Listen (15 s)", width=120, command=self.listen)
         self.listen_btn.pack(side="left")
-        self.add_btn = ctk.CTkButton(btns, text="Добавить в зоны", width=140,
+        self.add_btn = ctk.CTkButton(btns, text="Add to zones", width=140,
                                      command=self.add_zones, state="disabled")
         self.add_btn.pack(side="left", padx=6)
-        ctk.CTkButton(btns, text="Закрыть", width=90, fg_color="#555",
+        ctk.CTkButton(btns, text="Close", width=90, fg_color="#555",
                       command=self.close).pack(side="right")
 
     def listen(self) -> None:
@@ -479,7 +479,7 @@ class LearnDialog:
             self.tree.delete(i)
         self.add_btn.configure(state="disabled")
         self.listen_btn.configure(state="disabled")
-        self.status.configure(text="Слушаю ~15 c — води ползунок яркости в приложении…",
+        self.status.configure(text="Listening ~15 s — drag the brightness slider in the app…",
                               text_color="#e0a030")
         self.app.link.learn(15)
 
@@ -492,11 +492,11 @@ class LearnDialog:
     def on_done(self, n: int) -> None:
         self.listen_btn.configure(state="normal")
         if n:
-            self.status.configure(text=f"Поймано ламп: {n}. Можно добавить в зоны.",
+            self.status.configure(text=f"Lamps caught: {n}. You can add them to zones.",
                                   text_color="#3aa655")
             self.add_btn.configure(state="normal")
         else:
-            self.status.configure(text="Ничего не поймал. Открыто ли приложение? Двигал ли яркость?",
+            self.status.configure(text="Caught nothing. Is the app open? Did you move the brightness?",
                                   text_color="#c0504d")
 
     def add_zones(self) -> None:
@@ -514,13 +514,13 @@ class LearnDialog:
         self.app.link.send("lamps " + " ".join(addrs))
         self.app.link.send("save")
         existing = {z["addr"].upper(): z["name"] for z in self.app.cfg.data["zones"]}
-        zones = [{"addr": a, "name": existing.get(a, f"Зона {i}")} for i, a in enumerate(addrs, 1)]
+        zones = [{"addr": a, "name": existing.get(a, f"Zone {i}")} for i, a in enumerate(addrs, 1)]
         self.app.cfg.data["zones"] = zones
         self.app.cfg.save()
         self.app.active_idx = -1
         self.app._rebuild_rows(addrs)
         self.app.link.send("cfg")
-        self.status.configure(text=f"Добавлено зон: {len(addrs)} (сеть {net} записана).",
+        self.status.configure(text=f"Zones added: {len(addrs)} (network {net} written).",
                               text_color="#3aa655")
         self.add_btn.configure(state="disabled")
 
@@ -548,7 +548,7 @@ class TrayApp:
         ctk.set_appearance_mode("system")
         ctk.set_default_color_theme("blue")
         self.root = ctk.CTk()
-        self.root.title("Helvar зоны")
+        self.root.title("Helvar zones")
         self.root.geometry("360x440")
         self.root.resizable(False, False)
         self.root.protocol("WM_DELETE_WINDOW", self.hide)
@@ -560,14 +560,14 @@ class TrayApp:
         self.root.after(50, self._drain)
 
         self.icon = pystray.Icon(
-            "helvar", make_icon_image(), "Helvar зоны",
+            "helvar", make_icon_image(), "Helvar zones",
             menu=pystray.Menu(
-                pystray.MenuItem("Открыть", self._tray_open, default=True),
-                pystray.MenuItem("Все зоны", pystray.Menu(
+                pystray.MenuItem("Open", self._tray_open, default=True),
+                pystray.MenuItem("All zones", pystray.Menu(
                     *[pystray.MenuItem(f"{p}%", (lambda p: lambda: self._all_zones_tray(p))(p))
                       for p in self.cfg.data["presets"]])),
                 pystray.Menu.SEPARATOR,
-                pystray.MenuItem("Выход", self._tray_quit),
+                pystray.MenuItem("Quit", self._tray_quit),
             ),
         )
 
@@ -576,7 +576,7 @@ class TrayApp:
         head = ctk.CTkFrame(self.root, fg_color="transparent")
         head.pack(fill="x", padx=10, pady=(10, 0))
         ctk.CTkLabel(head, text="Helvar", font=ctk.CTkFont(size=16, weight="bold")).pack(side="left")
-        self.status = ctk.CTkLabel(head, text="поиск Pico…", text_color="#e0a030",
+        self.status = ctk.CTkLabel(head, text="searching for Pico…", text_color="#e0a030",
                                    font=ctk.CTkFont(size=11))
         self.status.pack(side="right")
 
@@ -585,21 +585,21 @@ class TrayApp:
 
         presets = ctk.CTkFrame(self.root, fg_color="transparent")
         presets.pack(fill="x", padx=10, pady=(0, 4))
-        ctk.CTkLabel(presets, text="Все зоны:", font=ctk.CTkFont(size=11)).pack(side="left")
+        ctk.CTkLabel(presets, text="All zones:", font=ctk.CTkFont(size=11)).pack(side="left")
         for p in self.cfg.data["presets"]:
-            label = "Выкл" if p == 0 else f"{p}%"
+            label = "Off" if p == 0 else f"{p}%"
             ctk.CTkButton(presets, text=label, width=52,
                           command=(lambda p: lambda: self._all_zones(p))(p)).pack(side="left", padx=3)
 
         foot = ctk.CTkFrame(self.root, fg_color="transparent")
         foot.pack(fill="x", padx=10, pady=(0, 10))
-        ctk.CTkButton(foot, text="Зоны", width=54, fg_color="#555",
+        ctk.CTkButton(foot, text="Zones", width=54, fg_color="#555",
                       command=self.open_zone_manager).pack(side="left")
-        ctk.CTkButton(foot, text="Скан", width=54, fg_color="#555",
+        ctk.CTkButton(foot, text="Scan", width=54, fg_color="#555",
                       command=self.open_scan).pack(side="left", padx=5)
-        ctk.CTkButton(foot, text="Поймать лампы", width=118, fg_color="#555",
+        ctk.CTkButton(foot, text="Catch lamps", width=118, fg_color="#555",
                       command=self.open_learn).pack(side="left")
-        ctk.CTkButton(foot, text="Свернуть", width=78, fg_color="#555",
+        ctk.CTkButton(foot, text="Minimize", width=78, fg_color="#555",
                       command=self.hide).pack(side="right")
 
     def _rebuild_rows(self, addrs: list[str]) -> None:
@@ -662,7 +662,7 @@ class TrayApp:
         if kind == "status":
             _, ok, port = ev
             self.status.configure(
-                text=f"● {port}" if ok else "нет связи",
+                text=f"● {port}" if ok else "no link",
                 text_color="#3aa655" if ok else "#c0504d")
         elif kind == "lamps":
             fw = [a.upper() for a in ev[1]]
@@ -721,12 +721,12 @@ class TrayApp:
     # ---- zone manager ---------------------------------------------------- #
     def open_zone_manager(self) -> None:
         win = ctk.CTkToplevel(self.root)
-        win.title("Управление зонами")
+        win.title("Zone management")
         win.geometry("360x400")
         win.transient(self.root)
         win.grab_set()
 
-        ctk.CTkLabel(win, text="Зоны (адрес лампы + имя)",
+        ctk.CTkLabel(win, text="Zones (lamp address + name)",
                      font=ctk.CTkFont(size=13, weight="bold")).pack(pady=(10, 4))
         box = ctk.CTkScrollableFrame(win, height=240)
         box.pack(fill="both", expand=True, padx=10)
@@ -739,7 +739,7 @@ class TrayApp:
             a = ctk.CTkEntry(fr, width=56, placeholder_text="7B")
             a.insert(0, addr)
             a.pack(side="left", padx=4, pady=4)
-            n = ctk.CTkEntry(fr, placeholder_text="Имя зоны")
+            n = ctk.CTkEntry(fr, placeholder_text="Zone name")
             n.insert(0, name)
             n.pack(side="left", fill="x", expand=True, padx=4)
             ent = (a, n)
@@ -756,7 +756,7 @@ class TrayApp:
 
         btns = ctk.CTkFrame(win, fg_color="transparent")
         btns.pack(fill="x", padx=10, pady=8)
-        ctk.CTkButton(btns, text="+ зона", width=80,
+        ctk.CTkButton(btns, text="+ zone", width=80,
                       command=lambda: add_row()).pack(side="left")
 
         def apply_zones() -> None:
@@ -778,8 +778,8 @@ class TrayApp:
             self.link.send("cfg")
             win.destroy()
 
-        ctk.CTkButton(btns, text="Сохранить", command=apply_zones).pack(side="right")
-        ctk.CTkButton(btns, text="Отмена", fg_color="#555",
+        ctk.CTkButton(btns, text="Save", command=apply_zones).pack(side="right")
+        ctk.CTkButton(btns, text="Cancel", fg_color="#555",
                       command=win.destroy).pack(side="right", padx=6)
 
     # ---- window show/hide ------------------------------------------------ #
