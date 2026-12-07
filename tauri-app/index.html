@@ -44,13 +44,10 @@
           </div>
           <div id="bt-ui">
             <div class="row" style="margin-bottom: 10px">
-              <div class="field grow">
-                <label>Device PIN</label>
-                <input id="bt-pin" inputmode="numeric" maxlength="8" placeholder="0000" />
-              </div>
               <button class="btn tonal" id="bt-scan"><span class="material-symbols-outlined">bluetooth_searching</span>Scan</button>
+              <span class="spacer" style="flex: 1"></span>
             </div>
-            <div class="list" id="bt-list"><div class="muted" style="padding: 8px 10px">Press “Scan” to search for devices.</div></div>
+            <div class="list" id="bt-list"><div class="muted" style="padding: 8px 10px">Press “Scan” to find devices. No PIN needed — you'll be asked only if a device is PIN-protected.</div></div>
           </div>
         </div>
         <div class="row" id="disconnect-row" style="margin-top: 12px; display: none">

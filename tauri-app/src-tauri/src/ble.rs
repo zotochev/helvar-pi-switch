@@ -22,6 +22,10 @@ pub struct Dev {
     pub address: String,
     pub name: String,
     pub rssi: i16,
+    // true only if the device positively advertised that a non-default PIN is
+    // required (manufacturer field company 0xFFFF, marker 'H', flag byte). Absent
+    // flag / default PIN -> false, so the app can connect with 0000 silently.
+    pub pin_required: bool,
 }
 
 // One shared adapter for the whole app. Creating a fresh Manager/Adapter per
@@ -65,10 +69,17 @@ pub async fn scan(ms: u64) -> Result<Vec<Dev>, String> {
             if !is_ours {
                 continue;
             }
+            // read the advertised "PIN required" flag (company 0xFFFF, marker 'H')
+            let pin_required = props
+                .manufacturer_data
+                .get(&0xFFFF)
+                .map(|d| d.first() == Some(&b'H') && d.get(1) == Some(&1u8))
+                .unwrap_or(false);
             out.push(Dev {
                 address: p.address().to_string(),
                 name: if name.is_empty() { "Helvar Desk".into() } else { name },
                 rssi: props.rssi.unwrap_or(0),
+                pin_required,
             });
         }
     }

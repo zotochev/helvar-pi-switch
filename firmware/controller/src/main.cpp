@@ -134,9 +134,17 @@ static void buildAdvData() {
   int p = 0;
   advData[p++] = 2; advData[p++] = 0x01; advData[p++] = 0x06;   // Flags: LE general disc
   int nl = strlen(cfg.name);
-  int room = 31 - p - 2; if (nl > room) nl = room;
+  int room = 31 - p - 2 - 6; if (nl > room) nl = room; if (nl < 0) nl = 0;  // reserve 6 for mfg
   advData[p++] = nl + 1; advData[p++] = 0x09;                   // complete local name
   memcpy(advData + p, cfg.name, nl); p += nl;
+  // Manufacturer-specific field so a scanner can tell, WITHOUT connecting, whether
+  // a non-default PIN is needed (0000 is the "no PIN needed" default). Company id
+  // 0xFFFF (reserved for local/dev use) + marker 'H' + flag byte.
+  bool pinReq = strlen(cfg.pin) > 0 && strcmp(cfg.pin, "0000") != 0;
+  advData[p++] = 5; advData[p++] = 0xFF;          // len, Manufacturer Specific Data
+  advData[p++] = 0xFF; advData[p++] = 0xFF;       // company id 0xFFFF (little-endian)
+  advData[p++] = 'H';                             // marker
+  advData[p++] = pinReq ? 0x01 : 0x00;            // bit0 = non-default PIN required
   advLen = p;
   // scan response carries the 128-bit service UUID (complete list), little-endian
   srData[0] = 17; srData[1] = 0x07;
@@ -723,6 +731,7 @@ static void handleCommand(String line, bool fromBt = false, int conn = -1) {
     if (arg.length() > 8) arg = arg.substring(0, 8);
     arg.toCharArray(cfg.pin, sizeof(cfg.pin));
     for (int i = 0; i < MAX_SLOT; i++) conns[i].authd = false;  // re-auth needed
+    buildAdvData(); advDirty = true;  // refresh the advertised "PIN required" flag
     emitf("pin set (%d chars)\n", (int)strlen(cfg.pin));
   } else if (cmd == "bt") {
     cfg.btEnabled = (arg == "on" || arg == "1");

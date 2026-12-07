@@ -56,10 +56,10 @@ function handleLine(line: string) {
       const z = zones.find((z) => z.addr.toUpperCase() === mm![1].toUpperCase());
       if (z && Date.now() > z.suppress) { z.level = +mm[2]; if (z.level) z.last = z.level; }
     }
-    renderZones();
+    syncZones();
   } else if ((m = line.match(/^TX lamp=0x([0-9A-Fa-f]{2}) level=(\d+)%/))) {
     const z = zones.find((z) => z.addr.toUpperCase() === m![1].toUpperCase());
-    if (z && Date.now() > z.suppress) { z.level = +m[2]; if (z.level) z.last = z.level; renderZones(); }
+    if (z && Date.now() > z.suppress) { z.level = +m[2]; if (z.level) z.last = z.level; syncZones(); }
   } else if ((m = line.match(/^name:"(.*?)" bt:(on|off)/))) {
     deviceName = m[1]; btOn = m[2] === "on";
   }
@@ -217,25 +217,48 @@ async function connectUsb() {
   } catch (e) { toast("Could not open port: " + e); }
 }
 
-async function connectBt(address: string) {
-  const pin = ($("#bt-pin") as HTMLInputElement).value || "0000";
-  cfg.pin = pin; saveCfg();
+// Discovery needs no PIN. Devices advertise whether a non-default PIN is required
+// (Dev.pin_required from the scan); only then do we ask. Default devices connect
+// with 0000 silently.
+async function connectBt(address: string, pin = "0000") {
   await invoke("connect_bt", { address, pin });
   toast("Connecting over Bluetooth…");
+}
+
+// Ask for a PIN, then connect. Used only for devices that advertise pin_required.
+function connectWithPin(address: string) {
+  const body = el("div");
+  body.append(el("div", "muted", "This device is protected by a PIN. Enter it to connect."));
+  const f = el("div", "field");
+  const inp = el("input") as HTMLInputElement;
+  inp.maxLength = 8; inp.inputMode = "numeric"; inp.placeholder = "PIN";
+  inp.value = cfg.pin && cfg.pin !== "0000" ? cfg.pin : "";
+  f.append(inp); body.append(f);
+  const go = () => {
+    const p = inp.value || "0000";
+    cfg.pin = p; saveCfg();
+    closeDialog();
+    connectBt(address, p);
+  };
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  openDialog("Device PIN", body, [dlgBtn("Cancel", "text", closeDialog), dlgBtn("Connect", "filled", go)]);
+  setTimeout(() => inp.focus(), 50);
 }
 
 async function scanBt() {
   const list = $("#bt-list");
   list.innerHTML = `<div class="list-item"><span class="spin"></span><span>Searching for devices…</span></div>`;
   try {
-    const devs: { address: string; name: string; rssi: number }[] = await invoke("scan_devices", { ms: 4000 });
+    const devs: { address: string; name: string; rssi: number; pin_required: boolean }[] =
+      await invoke("scan_devices", { ms: 4000 });
     list.innerHTML = "";
     if (devs.length === 0) { list.innerHTML = `<div class="muted" style="padding:8px 10px">No devices found.</div>`; return; }
     devs.forEach((d) => {
       const it = el("div", "list-item");
-      it.innerHTML = `${sym("bluetooth")}<div class="grow"><div>${escapeHtml(d.name)}</div><div class="mono">${d.address} · ${d.rssi} dBm</div></div>`;
+      const lock = d.pin_required ? ` ${sym("lock")}` : "";
+      it.innerHTML = `${sym("bluetooth")}<div class="grow"><div>${escapeHtml(d.name)}${lock}</div><div class="mono">${d.address} · ${d.rssi} dBm</div></div>`;
       const b = el("button", "btn filled", "Connect") as HTMLButtonElement;
-      b.onclick = () => connectBt(d.address);
+      b.onclick = () => (d.pin_required ? connectWithPin(d.address) : connectBt(d.address));
       it.append(b);
       list.append(it);
     });
@@ -445,7 +468,6 @@ function openSettings() {
 async function loadCfg() {
   const v = await invoke<any>("load_app_config");
   if (v && typeof v === "object") cfg = { ...DEFAULT_CFG, ...v, names: v.names || {} };
-  ($("#bt-pin") as HTMLInputElement).value = cfg.pin || "0000";
 }
 let saveTimer = 0;
 function saveCfg() { clearTimeout(saveTimer); saveTimer = window.setTimeout(() => invoke("save_app_config", { cfg }), 200); }
