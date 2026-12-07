@@ -14,6 +14,13 @@ edition = "2024"
 name = "tauri_app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# Emit the binary as Helvar.exe directly. Without this, cargo names the bin
+# after the package ("tauri-app.exe") and `Helvar.exe` only appears during
+# bundling (mainBinaryName), which `--no-bundle` skips — leaving a stale copy.
+[[bin]]
+name = "Helvar"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

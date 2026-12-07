@@ -19,7 +19,7 @@
       <!-- connection -->
       <section class="card">
         <h2><span class="material-symbols-outlined">cable</span>Connection</h2>
-        <div class="row" style="margin-bottom: 12px">
+        <div class="row" style="margin-bottom: 10px">
           <div class="seg" id="transport">
             <button data-t="usb" class="sel"><span class="material-symbols-outlined">usb</span>USB</button>
             <button data-t="bt"><span class="material-symbols-outlined">bluetooth</span>Bluetooth</button>
@@ -50,7 +50,7 @@
             <div class="list" id="bt-list"><div class="muted" style="padding: 8px 10px">Press “Scan” to find devices. No PIN needed — you'll be asked only if a device is PIN-protected.</div></div>
           </div>
         </div>
-        <div class="row" id="disconnect-row" style="margin-top: 12px; display: none">
+        <div class="row" id="disconnect-row" style="margin-top: 10px; display: none">
           <span class="spacer"></span>
           <button class="btn text" id="disconnect"><span class="material-symbols-outlined">link_off</span>Disconnect</button>
         </div>
@@ -67,18 +67,12 @@
         <div id="zones-empty" class="muted" style="padding: 8px 4px">Connect to a device to see its zones.</div>
       </section>
 
-      <!-- presets -->
-      <section class="card" id="presets-card">
-        <h2><span class="material-symbols-outlined">tune</span>All zones</h2>
-        <div class="presets" id="presets"></div>
-      </section>
-
       <!-- discovery -->
       <section class="card">
         <h2><span class="material-symbols-outlined">lightbulb_circle</span>Add lamps</h2>
         <button class="btn filled" id="btn-learn" style="width: 100%; justify-content: center"><span class="material-symbols-outlined">add</span>Find and add lamps</button>
-        <p class="muted" style="margin: 10px 2px 0">Change the brightness of the lamp you want in its own app — the controller will catch its address and network and add it to the zones.</p>
-        <div style="margin-top: 14px; border-top: 1px solid var(--md-outline-variant); padding-top: 10px">
+        <p class="muted" style="margin: 8px 2px 0">Change the brightness of the lamp you want in its own app — the controller will catch its address and network and add it to the zones.</p>
+        <div style="margin-top: 10px; border-top: 1px solid var(--md-outline-variant); padding-top: 8px">
           <button class="btn text" id="btn-scan"><span class="material-symbols-outlined">radar</span>Show nearby devices (diagnostics)</button>
         </div>
       </section>

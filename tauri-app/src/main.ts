@@ -5,6 +5,7 @@ import "@fontsource/roboto/500.css";
 import "material-symbols/outlined.css";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 
 // ---------- types ----------
 interface Zone { addr: string; name: string; level: number; last: number; suppress: number; }
@@ -29,6 +30,33 @@ const el = (tag: string, cls?: string, html?: string) => {
   return e;
 };
 const sym = (name: string) => `<span class="material-symbols-outlined">${name}</span>`;
+
+// ---------- auto-fit window to content (no scrollbars) ----------
+// The page never scrolls (body is overflow:hidden); instead the window shrinks
+// or grows to exactly the content height whenever the content changes. Width is
+// left under the user's control.
+const appWindow = getCurrentWindow();
+let lastFitH = 0;
+let fitQueued = false;
+async function fitWindow() {
+  let h = Math.ceil(document.body.getBoundingClientRect().height);
+  // When a dialog is open keep enough room for it (it's a fixed overlay, so it
+  // doesn't add to the page's own height).
+  if ($("#scrim").classList.contains("open")) h = Math.max(h, 520);
+  if (h <= 0 || Math.abs(h - lastFitH) < 2) return;
+  lastFitH = h;
+  try {
+    const w = Math.max(1, Math.ceil(window.innerWidth));
+    await appWindow.setSize(new LogicalSize(w, h));
+  } catch (e) {
+    console.warn("fitWindow failed", e);
+  }
+}
+function scheduleFit() {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => { fitQueued = false; fitWindow(); });
+}
 
 // ---------- link ----------
 async function send(line: string) {
@@ -112,10 +140,20 @@ function renderZones() {
     const sw2 = el("div", "sliderwrap");
     const range = el("input") as HTMLInputElement;
     range.type = "range"; range.min = "0"; range.max = "100"; range.value = String(z.level);
-    range.oninput = (e) => applyLocal(i, +(e.target as HTMLInputElement).value, true);
+    // USB: send live (debounced) while dragging. BT: update the UI only during
+    // the drag and send once on release — each mid-drag BT send makes the firmware
+    // drop the link and reconnect (~3–5 s), so dragging would churn the link.
+    range.oninput = (e) =>
+      applyLocal(i, +(e.target as HTMLInputElement).value, { drag: true, send: connKind !== "bt" });
     range.onpointerdown = () => { dragging = i; };
+    // `change` fires when the value is committed (mouse release, or a keyboard
+    // step). Clear the drag flag and, over BT, push the final value now.
+    range.onchange = (e) => {
+      dragging = -1;
+      if (connKind === "bt") applyLocal(i, +(e.target as HTMLInputElement).value, { drag: true });
+    };
     const endDrag = () => { if (dragging === i) dragging = -1; };
-    range.onpointerup = endDrag; range.onpointercancel = endDrag; range.onchange = endDrag;
+    range.onpointerup = endDrag; range.onpointercancel = endDrag;
     const pct = el("span", "pct", `${z.level}%`);
     sw2.append(range, pct);
     mid.append(sw2);
@@ -140,7 +178,12 @@ function syncZones() {
 }
 
 const sendTimers: Record<number, number> = {};
-function applyLocal(i: number, pct: number, drag = false) {
+// Update a zone's local state + this row's UI, and (unless send:false) schedule a
+// send to the device. `send:false` is used for BT mid-drag frames: the UI and the
+// suppress window update, but no command goes out until release.
+function applyLocal(i: number, pct: number, opts: { drag?: boolean; send?: boolean } = {}) {
+  const drag = opts.drag ?? false;
+  const send = opts.send ?? true;
   const z = zones[i];
   z.level = pct;
   if (pct) z.last = pct;
@@ -157,6 +200,7 @@ function applyLocal(i: number, pct: number, drag = false) {
     v.sw.checked = pct > 0;
     if (!drag && +v.range.value !== pct) v.range.value = String(pct);
   }
+  if (!send) return;
   clearTimeout(sendTimers[i]);
   const delay = drag ? (bt ? 450 : 110) : 0;
   sendTimers[i] = window.setTimeout(() => setZone(i, pct), delay);
@@ -164,19 +208,6 @@ function applyLocal(i: number, pct: number, drag = false) {
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
-}
-
-// ---------- presets ----------
-function renderPresets() {
-  const box = $("#presets");
-  box.innerHTML = "";
-  cfg.presets.forEach((p) => {
-    const b = el("button", "btn tonal", `${p}%`) as HTMLButtonElement;
-    b.onclick = async () => {
-      for (let i = 0; i < zones.length; i++) { applyLocal(i, p); await setZone(i, p); }
-    };
-    box.append(b);
-  });
 }
 
 // ---------- connection ----------
@@ -289,8 +320,9 @@ function openDialog(title: string, body: HTMLElement, actions: HTMLElement[]) {
   const b = $("#dlg-body"); b.innerHTML = ""; b.append(body);
   const a = $("#dlg-actions"); a.innerHTML = ""; actions.forEach((x) => a.append(x));
   $("#scrim").classList.add("open");
+  scheduleFit();
 }
-function closeDialog() { $("#scrim").classList.remove("open"); scanDlg.active = false; learnDlg.active = false; }
+function closeDialog() { $("#scrim").classList.remove("open"); scanDlg.active = false; learnDlg.active = false; scheduleFit(); }
 function dlgBtn(label: string, cls: string, fn: () => void) {
   const b = el("button", "btn " + cls, label) as HTMLButtonElement; b.onclick = fn; return b;
 }
@@ -475,7 +507,6 @@ function saveCfg() { clearTimeout(saveTimer); saveTimer = window.setTimeout(() =
 // ---------- init ----------
 window.addEventListener("DOMContentLoaded", async () => {
   await loadCfg();
-  renderPresets();
   renderZones();
   await refreshPorts();
 
@@ -493,4 +524,8 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   await listen<string>("line", (e) => handleLine(e.payload));
   await listen<any>("status", (e) => onStatus(e.payload));
+
+  // Keep the window sized to its content so there's never a scrollbar.
+  new ResizeObserver(() => scheduleFit()).observe(document.body);
+  scheduleFit();
 });

@@ -53,16 +53,19 @@
 * { box-sizing: border-box; }
 html, body {
   margin: 0;
-  height: 100%;
   background: var(--md-surface);
   color: var(--md-on-surface);
   font-family: "Roboto", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
+/* The window auto-fits to content (see fitWindow() in main.ts); keep the page
+   itself from ever showing a scrollbar. Overlays use position:fixed so they
+   don't add to document height. */
+body { overflow: hidden; }
 .material-symbols-outlined {
-  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
-  font-size: 22px;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -70,43 +73,43 @@ html, body {
 .appbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
+  gap: 10px;
+  padding: 8px 14px;
   background: var(--md-surface-container);
   position: sticky;
   top: 0;
   z-index: 5;
 }
-.appbar h1 { font-size: 20px; font-weight: 500; margin: 0; letter-spacing: 0.1px; }
+.appbar h1 { font-size: 17px; font-weight: 500; margin: 0; letter-spacing: 0.1px; }
 .appbar .spacer { flex: 1; }
 
 .status-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px 6px 10px;
+  gap: 6px;
+  padding: 5px 11px 5px 9px;
   border-radius: 999px;
   background: var(--md-surface-container-high);
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
 }
 .status-chip .dot {
-  width: 9px; height: 9px; border-radius: 50%;
+  width: 8px; height: 8px; border-radius: 50%;
   background: var(--md-outline);
 }
 .status-chip.on { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 .status-chip.on .dot { background: var(--md-success); }
 
-main { padding: 16px; max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+main { padding: 10px 12px; max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
 
 .card {
   background: var(--md-surface-container-low);
-  border-radius: 20px;
-  padding: 18px;
+  border-radius: 16px;
+  padding: 12px 14px;
 }
 .card h2 {
-  font-size: 15px; font-weight: 500; margin: 0 0 14px;
+  font-size: 13px; font-weight: 500; margin: 0 0 10px;
   color: var(--md-on-surface-variant); letter-spacing: 0.3px;
   display: flex; align-items: center; gap: 8px;
 }
@@ -118,7 +121,7 @@ main { padding: 16px; max-width: 760px; margin: 0 auto; display: grid; gap: 16px
   font-size: 14px;
   font-weight: 500;
   border-radius: 999px;
-  padding: 10px 20px;
+  padding: 8px 16px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -129,18 +132,18 @@ main { padding: 16px; max-width: 760px; margin: 0 auto; display: grid; gap: 16px
 .btn:disabled { opacity: 0.38; cursor: default; }
 .btn.filled { background: var(--md-primary); color: var(--md-on-primary); }
 .btn.tonal { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
-.btn.text { background: transparent; color: var(--md-primary); padding: 10px 12px; }
+.btn.text { background: transparent; color: var(--md-primary); padding: 8px 12px; }
 .btn.outlined { background: transparent; color: var(--md-primary); border: 1px solid var(--md-outline-variant); }
 .btn:not(:disabled):hover { filter: brightness(1.05); }
 .btn.text:not(:disabled):hover, .btn.outlined:not(:disabled):hover { background: color-mix(in srgb, var(--md-primary) 10%, transparent); }
-.btn.icon { padding: 9px; border-radius: 50%; background: transparent; color: var(--md-on-surface-variant); }
+.btn.icon { padding: 7px; border-radius: 50%; background: transparent; color: var(--md-on-surface-variant); }
 .btn.icon:not(:disabled):hover { background: var(--md-surface-container-high); }
 
 /* ---- segmented ---- */
 .seg { display: inline-flex; border: 1px solid var(--md-outline); border-radius: 999px; overflow: hidden; }
 .seg button {
   border: none; background: transparent; color: var(--md-on-surface-variant);
-  font-family: inherit; font-size: 13px; font-weight: 500; padding: 9px 18px; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500; padding: 7px 15px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 6px;
 }
 .seg button + button { border-left: 1px solid var(--md-outline); }
@@ -148,17 +151,17 @@ main { padding: 16px; max-width: 760px; margin: 0 auto; display: grid; gap: 16px
 .seg button:not(.sel):hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
 
 /* ---- form controls ---- */
-.field { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.field { position: relative; display: flex; flex-direction: column; gap: 5px; }
 .field label { font-size: 12px; color: var(--md-on-surface-variant); padding-left: 4px; }
 .field input, .field select {
   font-family: inherit; font-size: 14px;
   background: var(--md-surface-container-high); color: var(--md-on-surface);
-  border: 1px solid var(--md-outline-variant); border-radius: 12px;
-  padding: 11px 13px; outline: none; width: 100%;
+  border: 1px solid var(--md-outline-variant); border-radius: 11px;
+  padding: 9px 11px; outline: none; width: 100%;
 }
-.field input:focus, .field select:focus { border-color: var(--md-primary); border-width: 2px; padding: 10px 12px; }
+.field input:focus, .field select:focus { border-color: var(--md-primary); border-width: 2px; padding: 8px 10px; }
 
-.row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
 .row > .grow { flex: 1; min-width: 140px; }
 
 /* ---- switch ---- */
@@ -181,11 +184,11 @@ main { padding: 16px; max-width: 760px; margin: 0 auto; display: grid; gap: 16px
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 14px;
-  padding: 12px 6px;
+  gap: 12px;
+  padding: 8px 4px;
 }
 .zone + .zone { border-top: 1px solid var(--md-outline-variant); }
-.zone .name { font-size: 15px; font-weight: 500; }
+.zone .name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
 .zone .pct { font-size: 13px; color: var(--md-on-surface-variant); min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .zone .sliderwrap { display: flex; align-items: center; gap: 12px; }
 
@@ -199,15 +202,11 @@ input[type="range"]::-webkit-slider-thumb {
 }
 input[type="range"]:disabled { opacity: 0.4; }
 
-/* ---- presets ---- */
-.presets { display: flex; gap: 8px; flex-wrap: wrap; }
-.presets .btn { flex: 1; justify-content: center; min-width: 64px; }
-
 /* ---- banner ---- */
 .banner {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; gap: 10px;
   background: var(--md-error-container); color: var(--md-on-error-container);
-  border-radius: 14px; padding: 12px 16px; font-size: 14px;
+  border-radius: 12px; padding: 10px 12px; font-size: 13px;
 }
 
 /* ---- dialog ---- */
