@@ -70,7 +70,6 @@ async function setZone(i: number, pct: number) {
 
 // ---------- line parsing (same text protocol over USB and BT) ----------
 function handleLine(line: string) {
-  if (scanDlg.active) scanDlg.feed(line);
   if (learnDlg.active) learnDlg.feed(line);
 
   let m: RegExpMatchArray | null;
@@ -320,7 +319,7 @@ function openDialog(title: string, body: HTMLElement, actions: HTMLElement[]) {
   $("#scrim").classList.add("open");
   scheduleFit();
 }
-function closeDialog() { $("#scrim").classList.remove("open"); scanDlg.active = false; learnDlg.active = false; scheduleFit(); }
+function closeDialog() { $("#scrim").classList.remove("open"); learnDlg.active = false; scheduleFit(); }
 function dlgBtn(label: string, cls: string, fn: () => void) {
   const b = el("button", "btn " + cls, label) as HTMLButtonElement; b.onclick = fn; return b;
 }
@@ -335,35 +334,6 @@ function toast(msg: string) {
   document.body.append(t);
   setTimeout(() => t.remove(), 2800);
 }
-
-// scan dialog (firmware `scan`)
-const scanDlg = {
-  active: false,
-  listEl: null as HTMLElement | null,
-  open() {
-    this.active = true;
-    const body = el("div");
-    const head = el("div", "list-item", `<span class="spin"></span><span>Scanning…</span>`);
-    this.listEl = el("div", "list");
-    body.append(head, this.listEl);
-    openDialog("Nearby devices", body, [dlgBtn("Close", "text", closeDialog)]);
-    send("scan 5");
-  },
-  feed(line: string) {
-    let m: RegExpMatchArray | null;
-    if ((m = line.match(/^SCAN dev=(\S+) rssi=(-?\d+).*?flags=([A-Za-z- ]*?)(?:\s+mfg=|\s+uuids=|\s+name=|\s*$)/))) {
-      const addr = m[1], rssi = m[2], flags = m[3].trim();
-      const nameM = line.match(/name="(.*?)"/);
-      const helvar = /HELVAR/.test(flags);
-      const it = el("div", "list-item" + (helvar ? " hl" : ""));
-      it.innerHTML = `${sym(helvar ? "lightbulb" : "bluetooth")}<div class="grow"><div>${escapeHtml(nameM ? nameM[1] : "(no name)")}</div><div class="mono">${addr} · ${rssi} dBm${flags && flags !== "-" ? " · " + flags : ""}</div></div>${helvar ? '<span class="tag">Helvar</span>' : ""}`;
-      this.listEl?.append(it);
-    } else if (line.startsWith("SCAN done")) {
-      const head = $("#dlg-body").querySelector(".list-item");
-      if (head) head.innerHTML = `${sym("check")}<span>${escapeHtml(line.replace("SCAN done", "Found:"))}</span>`;
-    }
-  },
-};
 
 // learn dialog (firmware `listen`)
 const learnDlg = {
@@ -514,7 +484,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("#usb-connect").addEventListener("click", connectUsb);
   $("#bt-scan").addEventListener("click", scanBt);
   $("#disconnect").addEventListener("click", () => invoke("disconnect"));
-  $("#btn-scan").addEventListener("click", () => { if (connected) scanDlg.open(); else toast("Connect to a device first."); });
   $("#btn-learn").addEventListener("click", () => { if (connected) learnDlg.open(); else toast("Connect to a device first."); });
   $("#btn-zones").addEventListener("click", openZonesEditor);
   $("#btn-settings").addEventListener("click", openSettings);
