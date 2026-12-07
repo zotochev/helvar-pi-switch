@@ -9,9 +9,13 @@ import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 
 // ---------- types ----------
 interface Zone { addr: string; name: string; level: number; last: number; suppress: number; }
-interface AppConfig { pin: string; presets: number[]; names: Record<string, string>; lastPort?: string; }
+interface LampCfg { addr: string; name: string; }
+// The app's config.json is the source of truth for the lamp list and network.
+// The Pico no longer persists lamps — we push `lamps`/`net` into its RAM on each
+// connect (never `save`). `names` is kept only for migrating pre-`lamps` configs.
+interface AppConfig { pin: string; presets: number[]; names: Record<string, string>; lamps: LampCfg[]; net: string; lastPort?: string; }
 
-const DEFAULT_CFG: AppConfig = { pin: "0000", presets: [0, 25, 50, 100], names: {} };
+const DEFAULT_CFG: AppConfig = { pin: "0000", presets: [0, 25, 50, 100], names: {}, lamps: [], net: "1ADF7000" };
 
 // ---------- state ----------
 let cfg: AppConfig = { ...DEFAULT_CFG };
@@ -69,6 +73,21 @@ async function setZone(i: number, pct: number) {
   await send(`set ${pct}`);
 }
 
+// Push the config's network + lamp list into the Pico's RAM — never `save`, since
+// config.json is the source of truth. An empty list clears the Pico's lamps.
+async function pushLamps() {
+  const net = normNet(cfg.net);
+  for (let i = 0; i < 4; i++) await send(`byte ${4 + i} ${net.substr(i * 2, 2)}`);
+  await send(("lamps " + cfg.lamps.map((l) => l.addr).join(" ")).trim());
+}
+
+// Preferred display name for a lamp address: from the config list, then the legacy
+// names map as a fallback.
+function lampName(addr: string): string | undefined {
+  const a = addr.toUpperCase();
+  return cfg.lamps.find((l) => l.addr === a)?.name || cfg.names[a] || cfg.names[addr];
+}
+
 // ---------- line parsing (same text protocol over USB and BT) ----------
 function handleLine(line: string) {
   if (learnDlg.active) learnDlg.feed(line);
@@ -100,7 +119,7 @@ function syncZonesFromLamps(addrs: string[]) {
     const prev = zones.find((z) => z.addr === addr);
     return {
       addr,
-      name: cfg.names[addr] || prev?.name || `Zone ${i + 1}`,
+      name: lampName(addr) || prev?.name || `Zone ${i + 1}`,
       level: prev?.level ?? 0,
       last: prev?.last ?? 100,
       suppress: 0,
@@ -321,7 +340,7 @@ function refreshConnLabel() {
   $("#conn-label").textContent = text;
 }
 
-function onStatus(s: { connected: boolean; kind: string; label: string; error?: string | null }) {
+async function onStatus(s: { connected: boolean; kind: string; label: string; error?: string | null }) {
   connected = s.connected;
   connKind = s.kind;
   const chip = $("#status"); const txt = $("#status-text");
@@ -335,7 +354,8 @@ function onStatus(s: { connected: boolean; kind: string; label: string; error?: 
     connLabelRaw = s.label;
     $("#conn-ico").textContent = s.kind === "usb" ? "usb" : "bluetooth";
     refreshConnLabel();
-    send("cfg"); // pull lamps + levels + name
+    await pushLamps(); // config.json is the source of truth: push lamps to RAM (no save)
+    send("cfg");       // then pull lamps + levels + name
   } else {
     txt.textContent = s.error ? "Error: " + s.error : "Not connected";
     deviceName = "";
@@ -405,12 +425,16 @@ const learnDlg = {
   },
   async add() {
     if (this.found.length === 0) return;
-    const net = this.found[0].net; // 1A DF 70 00
-    for (let i = 0; i < 4; i++) await send(`byte ${4 + i} ${net.substr(i * 2, 2)}`);
-    await send("lamps " + this.found.map((f) => f.lamp).join(" "));
-    this.found.forEach((f, i) => { cfg.names[f.lamp] = cfg.names[f.lamp] || `Zone ${i + 1}`; });
+    // Append caught lamps to the config (the source of truth), persist, then push
+    // to the Pico's RAM without saving.
+    cfg.net = normNet(this.found[0].net);
+    this.found.forEach((f) => {
+      if (!cfg.lamps.some((l) => l.addr === f.lamp)) {
+        cfg.lamps.push({ addr: f.lamp, name: `Zone ${cfg.lamps.length + 1}` });
+      }
+    });
     saveCfg();
-    await send("save");
+    await pushLamps();
     await send("cfg");
     closeDialog();
   },
@@ -450,14 +474,14 @@ function openZonesEditor() {
   openDialog("Zones / lamps", body, [
     dlgBtn("Cancel", "text", closeDialog),
     dlgBtn("Save", "filled", async () => {
+      // Write the edited list to the config (source of truth) and push to RAM — no
+      // `save`. An empty list is allowed and clears all zones.
       const valid = work.filter((w) => /^[0-9A-F]{2}$/.test(w.addr));
       const seen = new Set<string>();
       const uniq = valid.filter((w) => (seen.has(w.addr) ? false : seen.add(w.addr)));
-      if (uniq.length === 0) { toast("Add at least one lamp with a valid address (2 hex digits)."); return; }
-      uniq.forEach((w) => { cfg.names[w.addr] = w.name.trim() || cfg.names[w.addr] || `0x${w.addr}`; });
+      cfg.lamps = uniq.map((w) => ({ addr: w.addr, name: w.name.trim() || `0x${w.addr}` }));
       saveCfg();
-      await send("lamps " + uniq.map((w) => w.addr).join(" "));
-      await send("save");
+      await pushLamps();
       await send("cfg");
       closeDialog();
     }),
@@ -499,9 +523,35 @@ function openSettings() {
 }
 
 // ---------- config persistence ----------
+function normNet(n: string | undefined): string {
+  return String(n || "1ADF7000").toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 8).padEnd(8, "0");
+}
+function normLamps(ls: any): LampCfg[] {
+  if (!Array.isArray(ls)) return [];
+  const seen = new Set<string>();
+  const out: LampCfg[] = [];
+  for (const l of ls) {
+    const addr = String(l?.addr ?? "").toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 2);
+    if (!/^[0-9A-F]{2}$/.test(addr) || seen.has(addr)) continue;
+    seen.add(addr);
+    out.push({ addr, name: String(l?.name ?? "").trim() || `0x${addr}` });
+  }
+  return out;
+}
+
 async function loadCfg() {
   const v = await invoke<any>("load_app_config");
-  if (v && typeof v === "object") cfg = { ...DEFAULT_CFG, ...v, names: v.names || {} };
+  if (v && typeof v === "object") {
+    cfg = { ...DEFAULT_CFG, ...v, names: v.names || {} };
+    // Migration: older configs had only a `names` map, with lamps living in the
+    // Pico's flash. If this config predates the `lamps` list, seed it from `names`
+    // so existing zones aren't lost. An explicit (even empty) `lamps` is kept as-is.
+    if (!Array.isArray(v.lamps)) {
+      cfg.lamps = Object.keys(cfg.names).map((addr) => ({ addr, name: cfg.names[addr] || `0x${addr}` }));
+    }
+  }
+  cfg.net = normNet(cfg.net);
+  cfg.lamps = normLamps(cfg.lamps);
 }
 let saveTimer = 0;
 function saveCfg() { clearTimeout(saveTimer); saveTimer = window.setTimeout(() => invoke("save_app_config", { cfg }), 200); }
